@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario QR Profesional</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root { --primary: #2563eb; --secondary: #10b981; --dark: #1e293b; --light: #f8fafc; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #e2e8f0; margin: 0; padding: 10px; }
+        .main-card { max-width: 500px; margin: auto; background: white; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); overflow: hidden; }
+        .tabs { display: flex; background: #f1f5f9; }
+        .tab-btn { flex: 1; padding: 15px; border: none; cursor: pointer; font-weight: bold; color: #64748b; transition: 0.3s; }
+        .tab-btn.active { background: white; color: var(--primary); border-top: 4px solid var(--primary); }
+        .content { padding: 20px; }
+        .pane { display: none; }
+        .pane.active { display: block; }
+        label { display: block; margin-top: 10px; font-weight: 600; color: var(--dark); }
+        input, textarea { width: 100%; padding: 12px; margin: 5px 0 15px 0; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        button.main-btn { width: 100%; padding: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px; color: white; transition: 0.2s; }
+        .btn-blue { background: var(--primary); }
+        .btn-green { background: var(--secondary); }
+        .btn-photo { background: #64748b; margin-bottom: 10px; }
+        #reader { width: 100%; border-radius: 10px; overflow: hidden; margin-bottom: 15px; }
+        .preview-container { width: 100%; height: 200px; border: 2px dashed #cbd5e1; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f8fafc; overflow: hidden; }
+        .preview-container img { width: 100%; height: 100%; object-fit: cover; }
+        .result-card { background: var(--light); border: 1px solid #e2e8f0; padding: 15px; border-radius: 10px; margin-top: 15px; }
+        .result-card img { width: 100%; border-radius: 8px; margin-top: 10px; }
+        #qr-result-display { width: 120px; display: block; margin: 10px auto; border: 1px solid #ddd; }
+        #canvas-qr { margin-top: 20px; display: flex; flex-direction: column; align-items: center; }
+    </style>
+</head>
+<body>
+
+<div class="main-card">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(0)">BUSCAR</button>
+        <button class="tab-btn" onclick="switchTab(1)">REGISTRAR</button>
+    </div>
+
+    <div class="content">
+        <div id="pane-search" class="pane active">
+            <div id="reader"></div>
+            <label>Código de Activo</label>
+            <input type="text" id="searchId" placeholder="Escanee o digite código...">
+            <button class="main-btn btn-blue" onclick="buscarActivo()">CONSULTAR ACTIVO</button>
+
+            <div id="display-results" class="result-card" style="display:none;">
+                <p><strong>Responsable:</strong> <span id="resEnc"></span></p>
+                <p><strong>Oficina:</strong> <span id="resOfi"></span></p>
+                <p><strong>N° Activo:</strong> <span id="resNum"></span></p>
+                <p><strong>Descripción:</strong> <span id="resDes"></span></p>
+                <img id="resImg" src="" alt="Foto del activo">
+                <hr>
+                <p style="text-align:center; font-size:12px;">QR ORIGINAL GUARDADO:</p>
+                <img id="resQR" src="" alt="QR">
+            </div>
+        </div>
+
+        <div id="pane-reg" class="pane">
+            <label>ID Único (Para QR)</label>
+            <input type="text" id="regId" placeholder="Ej: ACT-001">
+            <label>Encargado</label>
+            <input type="text" id="regEnc" placeholder="Nombre completo">
+            <label>Oficina</label>
+            <input type="text" id="regOfi" placeholder="Departamento/Área">
+            <label>Número de Activo</label>
+            <input type="text" id="regNum" placeholder="Serial interno">
+            <label>Descripción</label>
+            <textarea id="regDes" rows="3" placeholder="Detalles del activo..."></textarea>
+            
+            <label>Fotografía</label>
+            <button class="main-btn btn-photo" onclick="document.getElementById('fileInput').click()">📷 TOMAR FOTO</button>
+            <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none;" onchange="handleFile(this)">
+            
+            <div class="preview-container">
+                <span id="preText">Sin foto capturada</span>
+                <img id="preImg" style="display:none;">
+            </div>
+
+            <button class="main-btn btn-green" id="btnSave" style="margin-top:20px;" onclick="guardarTodo()">GUARDAR REGISTRO</button>
+            
+            <div id="canvas-qr">
+                <div id="qrcode"></div>
+                <p id="statusMsg" style="color: var(--secondary); font-weight:bold;"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- CONFIGURACIÓN ---
+    const API_URL = "https://script.google.com/macros/s/AKfycbx-kS53GGrhYVI_f2qxxmLBRP57xobuZcctMibEJLPFmlgmxeiBQM6tYQHHDaaeFdEo/exec"; // <--- PEGA AQUÍ TU URL
+    let globalImageData = "";
+
+    function switchTab(index) {
+        const panes = document.querySelectorAll('.pane');
+        const btns = document.querySelectorAll('.tab-btn');
+        panes.forEach((p, i) => p.classList.toggle('active', i === index));
+        btns.forEach((b, i) => b.classList.toggle('active', i === index));
+    }
+
+    // Procesar Imagen y comprimir
+    function handleFile(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const maxW = 600; 
+                    const scale = maxW / img.width;
+                    canvas.width = maxW;
+                    canvas.height = img.height * scale;
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    globalImageData = canvas.toDataURL('image/jpeg', 0.7);
+                    document.getElementById('preImg').src = globalImageData;
+                    document.getElementById('preImg').style.display = 'block';
+                    document.getElementById('preText').style.display = 'none';
+                }
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    // Guardar en Google Sheets
+    async function guardarTodo() {
+        const id = document.getElementById('regId').value;
+        const btn = document.getElementById('btnSave');
+        if(!id || !globalImageData) return alert("El ID y la Foto son obligatorios");
+
+        btn.disabled = true;
+        btn.innerText = "PROCESANDO...";
+
+        // 1. Generar QR
+        document.getElementById('qrcode').innerHTML = "";
+        const qrMaker = new QRCode(document.getElementById("qrcode"), { text: id, width: 150, height: 150 });
+
+        // 2. Esperar renderizado y capturar QR como imagen
+        setTimeout(async () => {
+            const qrCanvas = document.querySelector('#qrcode canvas');
+            const qrData = qrCanvas.toDataURL("image/png");
+
+            const payload = {
+                id: id,
+                encargado: document.getElementById('regEnc').value,
+                oficina: document.getElementById('regOfi').value,
+                numero: document.getElementById('regNum').value,
+                descripcion: document.getElementById('regDes').value,
+                foto: globalImageData,
+                qr: qrData
+            };
+
+            try {
+                await fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+                document.getElementById('statusMsg').innerText = "✓ GUARDADO EXITOSAMENTE";
+                btn.innerText = "GUARDAR REGISTRO";
+                btn.disabled = false;
+            } catch (e) {
+                alert("Error al guardar");
+                btn.disabled = false;
+            }
+        }, 600);
+    }
+
+    // Buscar en Google Sheets
+    function buscarActivo() {
+        const id = document.getElementById('searchId').value;
+        if(!id) return;
+
+        fetch(`${API_URL}?id=${id}`)
+            .then(res => res.json())
+            .then(data => {
+                if(data.error) {
+                    alert("No se encontró ningún activo con ese código.");
+                    return;
+                }
+                document.getElementById('resEnc').innerText = data.encargado;
+                document.getElementById('resOfi').innerText = data.oficina;
+                document.getElementById('resNum').innerText = data.numero;
+                document.getElementById('resDes').innerText = data.descripcion;
+                document.getElementById('resImg').src = data.foto;
+                document.getElementById('resQR').src = data.qr;
+                document.getElementById('display-results').style.display = 'block';
+            })
+            .catch(() => alert("Error en la consulta"));
+    }
+
+    // Iniciar Scanner
+    const scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+    scanner.render((text) => {
+        document.getElementById('searchId').value = text;
+        buscarActivo();
+    });
+</script>
+</body>
+</html>
