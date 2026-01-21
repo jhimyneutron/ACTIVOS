@@ -3,198 +3,239 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inventario QR Profesional</title>
+    <title>SISTEMA DE INVENTARIO V5</title>
     <script src="https://unpkg.com/html5-qrcode"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <style>
-        :root { --primary: #2563eb; --secondary: #10b981; --dark: #1e293b; --light: #f8fafc; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #e2e8f0; margin: 0; padding: 10px; }
-        .main-card { max-width: 500px; margin: auto; background: white; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); overflow: hidden; }
-        .tabs { display: flex; background: #f1f5f9; }
-        .tab-btn { flex: 1; padding: 15px; border: none; cursor: pointer; font-weight: bold; color: #64748b; transition: 0.3s; }
-        .tab-btn.active { background: white; color: var(--primary); border-top: 4px solid var(--primary); }
+        :root { --primary: #2563eb; --secondary: #059669; --bg: #f1f5f9; }
+        body { font-family: 'Segoe UI', sans-serif; background: #cbd5e1; margin: 0; padding: 10px; }
+        .main-card { max-width: 500px; margin: auto; background: white; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); overflow: hidden; }
+        
+        /* TABS MODERNOS */
+        .tabs { display: flex; background: #f8fafc; padding: 10px; gap: 5px; border-bottom: 2px solid #e2e8f0; }
+        .tab-btn { flex: 1; padding: 12px 5px; border: none; cursor: pointer; border-radius: 12px; transition: 0.3s; display: flex; flex-direction: column; align-items: center; color: #64748b; font-weight: bold; font-size: 10px; background: transparent; }
+        .tab-btn.active { background: white; color: var(--primary); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .tab-btn.active .material-icons { color: var(--primary); }
+
         .content { padding: 20px; }
         .pane { display: none; }
-        .pane.active { display: block; }
-        label { display: block; margin-top: 10px; font-weight: 600; color: var(--dark); }
-        input, textarea { width: 100%; padding: 12px; margin: 5px 0 15px 0; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
-        button.main-btn { width: 100%; padding: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px; color: white; transition: 0.2s; }
+        .pane.active { display: block; animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        label { font-size: 12px; font-weight: bold; color: #475569; display: block; margin-top: 10px; }
+        input, textarea { width: 100%; padding: 12px; margin-top: 5px; border: 2px solid #e2e8f0; border-radius: 10px; box-sizing: border-box; font-size: 16px; text-transform: uppercase; }
+        
+        .main-btn { width: 100%; padding: 16px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; color: white; margin-top: 15px; text-transform: uppercase; }
         .btn-blue { background: var(--primary); }
         .btn-green { background: var(--secondary); }
-        .btn-photo { background: #64748b; margin-bottom: 10px; }
-        #reader { width: 100%; border-radius: 10px; overflow: hidden; margin-bottom: 15px; }
-        .preview-container { width: 100%; height: 200px; border: 2px dashed #cbd5e1; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f8fafc; overflow: hidden; }
-        .preview-container img { width: 100%; height: 100%; object-fit: cover; }
-        .result-card { background: var(--light); border: 1px solid #e2e8f0; padding: 15px; border-radius: 10px; margin-top: 15px; }
-        .result-card img { width: 100%; border-radius: 8px; margin-top: 10px; }
-        #qr-result-display { width: 120px; display: block; margin: 10px auto; border: 1px solid #ddd; }
-        #canvas-qr { margin-top: 20px; display: flex; flex-direction: column; align-items: center; }
+        .btn-gray { background: #475569; }
+
+        .result-card { background: #f8fafc; border: 1px solid #e2e8f0; padding: 15px; border-radius: 15px; margin-top: 15px; }
+        .res-line { margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 4px; }
+        .res-line b { font-size: 11px; color: #64748b; text-transform: uppercase; }
+        .res-line div { font-size: 15px; font-weight: bold; color: #1e293b; }
+
+        #reader { border-radius: 15px; overflow: hidden; border: 3px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .preview-box { border: 2px dashed #cbd5e1; border-radius: 12px; height: 140px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #f8fafc; margin-top: 5px; }
     </style>
 </head>
 <body>
 
 <div class="main-card">
     <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab(0)">BUSCAR</button>
-        <button class="tab-btn" onclick="switchTab(1)">REGISTRAR</button>
+        <button class="tab-btn active" id="btn0" onclick="switchTab(0)"><span class="material-icons">search</span>BUSCAR</button>
+        <button class="tab-btn" id="btn1" onclick="switchTab(1)"><span class="material-icons">add_a_photo</span>REGISTRAR</button>
+        <button class="tab-btn" id="btn2" onclick="openUpdateTab()"><span class="material-icons">edit</span>ACTUALIZAR</button>
     </div>
 
     <div class="content">
-        <div id="pane-search" class="pane active">
+        <div id="pane-0" class="pane active">
+            <button id="btn-re" class="main-btn btn-gray" onclick="startScanner()" style="display:none; margin-bottom:10px;">🔍 NUEVO ESCANEO</button>
             <div id="reader"></div>
-            <label>Código de Activo</label>
-            <input type="text" id="searchId" placeholder="Escanee o digite código...">
-            <button class="main-btn btn-blue" onclick="buscarActivo()">CONSULTAR ACTIVO</button>
-
-            <div id="display-results" class="result-card" style="display:none;">
-                <p><strong>Responsable:</strong> <span id="resEnc"></span></p>
-                <p><strong>Oficina:</strong> <span id="resOfi"></span></p>
-                <p><strong>N° Activo:</strong> <span id="resNum"></span></p>
-                <p><strong>Descripción:</strong> <span id="resDes"></span></p>
-                <img id="resImg" src="" alt="Foto del activo">
-                <hr>
-                <p style="text-align:center; font-size:12px;">QR ORIGINAL GUARDADO:</p>
-                <img id="resQR" src="" alt="QR">
+            <input type="text" id="searchId" placeholder="ID DEL ACTIVO">
+            <button class="main-btn btn-blue" onclick="buscarActivoBtn()">CONSULTAR MANUAL</button>
+            <div id="res-box" class="result-card" style="display:none;">
+                <div class="res-line"><b>Encargado</b><div id="resEnc"></div></div>
+                <div class="res-line"><b>Oficina</b><div id="resOfi"></div></div>
+                <div class="res-line"><b>N° Activo</b><div id="resNum"></div></div>
+                <div class="res-line"><b>Descripción</b><div id="resDes"></div></div>
+                <img id="resImg" style="width:100%; border-radius:10px; margin-top:10px;">
+                <div id="qr-download-area" style="text-align:center; margin-top:15px;">
+                    <div id="qr-final"></div>
+                    <button class="main-btn btn-green" onclick="descargarJPG()">DESCARGAR ETIQUETA</button>
+                </div>
             </div>
         </div>
 
-        <div id="pane-reg" class="pane">
-            <label>ID Único (Para QR)</label>
-            <input type="text" id="regId" placeholder="Ej: ACT-001">
-            <label>Encargado</label>
-            <input type="text" id="regEnc" placeholder="Nombre completo">
-            <label>Oficina</label>
-            <input type="text" id="regOfi" placeholder="Departamento/Área">
-            <label>Número de Activo</label>
-            <input type="text" id="regNum" placeholder="Serial interno">
-            <label>Descripción</label>
-            <textarea id="regDes" rows="3" placeholder="Detalles del activo..."></textarea>
-            
-            <label>Fotografía</label>
-            <button class="main-btn btn-photo" onclick="document.getElementById('fileInput').click()">📷 TOMAR FOTO</button>
-            <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none;" onchange="handleFile(this)">
-            
-            <div class="preview-container">
-                <span id="preText">Sin foto capturada</span>
-                <img id="preImg" style="display:none;">
-            </div>
+        <div id="pane-1" class="pane">
+            <label>CÓDIGO ID</label><input type="text" id="regId" placeholder="EJ: SAAD-001">
+            <label>ENCARGADO</label><input type="text" id="regEnc">
+            <label>OFICINA</label><input type="text" id="regOfi">
+            <label>N° ACTIVO</label><input type="text" id="regNum">
+            <label>DESCRIPCIÓN</label><textarea id="regDes" rows="2"></textarea>
+            <button class="main-btn btn-gray" onclick="document.getElementById('fileReg').click()">📷 TOMAR FOTO</button>
+            <input type="file" id="fileReg" accept="image/*" capture="environment" style="display:none;" onchange="handleFile(this, 'preReg')">
+            <div class="preview-box"><img id="preReg" style="display:none; width:100%; height:100%; object-fit:cover;"><span>VISTA PREVIA</span></div>
+            <button class="main-btn btn-blue" id="btnSave" onclick="guardarRegistro()">GUARDAR ACTIVO</button>
+        </div>
 
-            <button class="main-btn btn-green" id="btnSave" style="margin-top:20px;" onclick="guardarTodo()">GUARDAR REGISTRO</button>
-            
-            <div id="canvas-qr">
-                <div id="qrcode"></div>
-                <p id="statusMsg" style="color: var(--secondary); font-weight:bold;"></p>
+        <div id="pane-login" class="pane">
+            <div style="text-align:center; padding: 20px;">
+                <span class="material-icons" style="font-size:48px; color:var(--primary);">lock</span>
+                <h3>ÁREA RESTRINGIDA</h3>
+            </div>
+            <input type="text" id="user" placeholder="USUARIO">
+            <input type="password" id="pass" placeholder="CONTRASEÑA">
+            <button class="main-btn btn-blue" onclick="validarLogin()">INGRESAR</button>
+        </div>
+
+        <div id="pane-2" class="pane">
+            <input type="text" id="updId" placeholder="ID A MODIFICAR">
+            <button class="main-btn btn-gray" onclick="cargarDatosActualizar()">CARGAR INFORMACIÓN</button>
+            <div id="form-upd" style="display:none; margin-top:15px;">
+                <label>ENCARGADO</label><input type="text" id="updEnc">
+                <label>OFICINA</label><input type="text" id="updOfi">
+                <label>N° ACTIVO</label><input type="text" id="updNum">
+                <label>DESCRIPCIÓN</label><textarea id="updDes" rows="2"></textarea>
+                <label>FOTO ACTUAL:</label>
+                <div class="preview-box"><img id="preUpd" style="width:100%; height:100%; object-fit:cover;"></div>
+                <button class="main-btn btn-gray" onclick="document.getElementById('fileUpd').click()">📷 CAMBIAR FOTO</button>
+                <input type="file" id="fileUpd" accept="image/*" capture="environment" style="display:none;" onchange="handleFile(this, 'preUpd')">
+                <button class="main-btn btn-green" id="btnUpd" onclick="confirmarActualizacion()">ACTUALIZAR EN SHEETS</button>
             </div>
         </div>
     </div>
 </div>
 
 <script>
-    // --- CONFIGURACIÓN ---
-    const API_URL = "https://script.google.com/macros/s/AKfycbx-kS53GGrhYVI_f2qxxmLBRP57xobuZcctMibEJLPFmlgmxeiBQM6tYQHHDaaeFdEo/exec"; // <--- PEGA AQUÍ TU URL
-    let globalImageData = "";
+    const API_URL = "https://script.google.com/macros/s/AKfycbx-kS53GGrhYVI_f2qxxmLBRP57xobuZcctMibEJLPFmlgmxeiBQM6tYQHHDaaeFdEo/exec"; // REEMPLAZAR AQUÍ
+    let globalImg = "";
+    let html5QrCode;
+    let loggedIn = false;
 
-    function switchTab(index) {
-        const panes = document.querySelectorAll('.pane');
-        const btns = document.querySelectorAll('.tab-btn');
-        panes.forEach((p, i) => p.classList.toggle('active', i === index));
-        btns.forEach((b, i) => b.classList.toggle('active', i === index));
+    function switchTab(idx) {
+        document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        const pIds = ["pane-0", "pane-1", "pane-login", "pane-2"];
+        document.getElementById(pIds[idx]).classList.add('active');
+        document.getElementById('btn' + (idx > 1 ? 2 : idx)).classList.add('active');
+        idx === 0 ? startScanner() : stopScanner();
     }
 
-    // Procesar Imagen y comprimir
-    function handleFile(input) {
+    function openUpdateTab() { loggedIn ? switchTab(3) : switchTab(2); }
+
+    async function validarLogin() {
+        const u = document.getElementById('user').value;
+        const p = document.getElementById('pass').value;
+        const res = await fetch(`${API_URL}?accion=login&user=${u}&pass=${p}`);
+        const data = await res.json();
+        if(data.success) { loggedIn = true; alert("BIENVENIDO " + data.nombre); switchTab(3); } 
+        else { alert("DATOS INCORRECTOS"); }
+    }
+
+    async function cargarDatosActualizar() {
+        const id = document.getElementById('updId').value;
+        const res = await fetch(`${API_URL}?id=${id}`);
+        const data = await res.json();
+        if(data.error) return alert("NO ENCONTRADO");
+        document.getElementById('updEnc').value = data.encargado;
+        document.getElementById('updOfi').value = data.oficina;
+        document.getElementById('updNum').value = data.numero;
+        document.getElementById('updDes').value = data.descripcion;
+        document.getElementById('preUpd').src = data.foto;
+        document.getElementById('form-upd').style.display = 'block';
+        globalImg = ""; 
+    }
+
+    function confirmarActualizacion() {
+        if (confirm("¿ESTÁ SEGURO DE ACTUALIZAR LOS DATOS DE ESTE ACTIVO?")) enviarActualizacion();
+    }
+
+    async function enviarActualizacion() {
+        const payload = { accion: "actualizar", id: document.getElementById('updId').value, encargado: document.getElementById('updEnc').value.toUpperCase(), oficina: document.getElementById('updOfi').value.toUpperCase(), numero: document.getElementById('updNum').value.toUpperCase(), descripcion: document.getElementById('updDes').value.toUpperCase(), foto: globalImg };
+        document.getElementById('btnUpd').innerText = "ACTUALIZANDO...";
+        await fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+        alert("DATOS ACTUALIZADOS"); location.reload();
+    }
+
+    function startScanner() {
+        document.getElementById('res-box').style.display = 'none';
+        document.getElementById('btn-re').style.display = 'none';
+        if(!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+        html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, (t) => {
+            document.getElementById('searchId').value = t.toUpperCase();
+            buscarActivoBtn(); 
+        }).catch(()=>{});
+    }
+
+    async function stopScanner() { if(html5QrCode && html5QrCode.getState() === 2) { await html5QrCode.stop(); document.getElementById('btn-re').style.display = 'block'; } }
+
+    function buscarActivoBtn() {
+        const id = document.getElementById('searchId').value.toUpperCase();
+        if(!id) return;
+        stopScanner();
+        fetch(`${API_URL}?id=${id}`).then(r => r.json()).then(data => {
+            if(data.error) { alert("NO EXISTE"); document.getElementById('btn-re').style.display = 'block'; return; }
+            document.getElementById('resEnc').innerText = data.encargado;
+            document.getElementById('resOfi').innerText = data.oficina;
+            document.getElementById('resNum').innerText = data.numero;
+            document.getElementById('resDes').innerText = data.descripcion;
+            document.getElementById('resImg').src = data.foto;
+            document.getElementById('res-box').style.display = 'block';
+            generarQRDescarga(data.id);
+        });
+    }
+
+    function handleFile(input, preId) {
         if (input.files && input.files[0]) {
             const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = new Image();
-                img.src = e.target.result;
-                img.onload = function() {
-                    const canvas = document.createElement('canvas');
-                    const ctx = canvas.getContext('2d');
-                    const maxW = 600; 
-                    const scale = maxW / img.width;
-                    canvas.width = maxW;
-                    canvas.height = img.height * scale;
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    globalImageData = canvas.toDataURL('image/jpeg', 0.7);
-                    document.getElementById('preImg').src = globalImageData;
-                    document.getElementById('preImg').style.display = 'block';
-                    document.getElementById('preText').style.display = 'none';
-                }
+            reader.onload = e => {
+                globalImg = e.target.result;
+                document.getElementById(preId).src = e.target.result;
+                document.getElementById(preId).style.display = 'block';
             };
             reader.readAsDataURL(input.files[0]);
         }
     }
 
-    // Guardar en Google Sheets
-    async function guardarTodo() {
-        const id = document.getElementById('regId').value;
-        const btn = document.getElementById('btnSave');
-        if(!id || !globalImageData) return alert("El ID y la Foto son obligatorios");
+    async function guardarRegistro() {
+        const id = document.getElementById('regId').value.toUpperCase();
+        if(!id || !globalImg) return alert("FALTA ID O FOTO");
+        
+        const check = await (await fetch(`${API_URL}?accion=verificar&id=${id}`)).json();
+        if(check.duplicado) return alert("EL ACTIVO YA EXISTE");
 
-        btn.disabled = true;
-        btn.innerText = "PROCESANDO...";
-
-        // 1. Generar QR
-        document.getElementById('qrcode').innerHTML = "";
-        const qrMaker = new QRCode(document.getElementById("qrcode"), { text: id, width: 150, height: 150 });
-
-        // 2. Esperar renderizado y capturar QR como imagen
+        const qrTemp = document.createElement('div');
+        new QRCode(qrTemp, { text: id, width: 200, height: 200 });
         setTimeout(async () => {
-            const qrCanvas = document.querySelector('#qrcode canvas');
-            const qrData = qrCanvas.toDataURL("image/png");
-
-            const payload = {
-                id: id,
-                encargado: document.getElementById('regEnc').value,
-                oficina: document.getElementById('regOfi').value,
-                numero: document.getElementById('regNum').value,
-                descripcion: document.getElementById('regDes').value,
-                foto: globalImageData,
-                qr: qrData
-            };
-
-            try {
-                await fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
-                document.getElementById('statusMsg').innerText = "✓ GUARDADO EXITOSAMENTE";
-                btn.innerText = "GUARDAR REGISTRO";
-                btn.disabled = false;
-            } catch (e) {
-                alert("Error al guardar");
-                btn.disabled = false;
-            }
-        }, 600);
+            const payload = { id: id, encargado: document.getElementById('regEnc').value.toUpperCase(), oficina: document.getElementById('regOfi').value.toUpperCase(), numero: document.getElementById('regNum').value.toUpperCase(), descripcion: document.getElementById('regDes').value.toUpperCase(), foto: globalImg, qr: qrTemp.querySelector('canvas').toDataURL("image/png") };
+            await fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+            alert("REGISTRADO"); location.reload();
+        }, 500);
     }
 
-    // Buscar en Google Sheets
-    function buscarActivo() {
-        const id = document.getElementById('searchId').value;
-        if(!id) return;
-
-        fetch(`${API_URL}?id=${id}`)
-            .then(res => res.json())
-            .then(data => {
-                if(data.error) {
-                    alert("No se encontró ningún activo con ese código.");
-                    return;
-                }
-                document.getElementById('resEnc').innerText = data.encargado;
-                document.getElementById('resOfi').innerText = data.oficina;
-                document.getElementById('resNum').innerText = data.numero;
-                document.getElementById('resDes').innerText = data.descripcion;
-                document.getElementById('resImg').src = data.foto;
-                document.getElementById('resQR').src = data.qr;
-                document.getElementById('display-results').style.display = 'block';
-            })
-            .catch(() => alert("Error en la consulta"));
+    function generarQRDescarga(id) {
+        const contenedor = document.getElementById('qr-final'); contenedor.innerHTML = "";
+        const qrTemp = document.createElement('div');
+        new QRCode(qrTemp, { text: id, width: 200, height: 200 });
+        setTimeout(() => {
+            const canvas = document.createElement('canvas'); canvas.width = 240; canvas.height = 280;
+            const ctx = canvas.getContext('2d'); ctx.fillStyle = "white"; ctx.fillRect(0,0,240,280);
+            ctx.fillStyle = "black"; ctx.font = "bold 22px Arial"; ctx.textAlign = "center";
+            ctx.fillText(id, 120, 35); ctx.drawImage(qrTemp.querySelector('canvas'), 20, 55, 200, 200);
+            contenedor.appendChild(canvas);
+        }, 300);
     }
 
-    // Iniciar Scanner
-    const scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
-    scanner.render((text) => {
-        document.getElementById('searchId').value = text;
-        buscarActivo();
-    });
+    function descargarJPG() {
+        const link = document.createElement('a');
+        link.download = `${document.getElementById('searchId').value}.jpg`;
+        link.href = document.querySelector('#qr-final canvas').toDataURL("image/jpeg");
+        link.click();
+    }
+
+    window.onload = startScanner;
 </script>
 </body>
 </html>
